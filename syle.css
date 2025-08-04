@@ -12,6 +12,17 @@ body {
     justify-content: center;
     align-items: center;
     padding: 20px;
+    overflow-x: hidden;
+}
+
+.confetti-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
 }
 
 .game-container {
@@ -22,6 +33,8 @@ body {
     max-width: 800px;
     width: 100%;
     text-align: center;
+    position: relative;
+    z-index: 1;
 }
 
 header h1 {
@@ -67,8 +80,8 @@ header h1 {
 
 .mole-hole {
     position: relative;
-    width: 120px;
-    height: 120px;
+    width: 140px;
+    height: 160px;
     margin: 0 auto;
     background: radial-gradient(circle, #8b4513 30%, #654321 70%);
     border-radius: 50%;
@@ -91,37 +104,189 @@ header h1 {
         0 5px 15px rgba(255, 107, 107, 0.5);
 }
 
-.mole-word {
+/* Cartoon mole design */
+.mole {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: #fff;
-    color: #2c3e50;
-    padding: 8px 12px;
-    border-radius: 10px;
-    font-size: 1rem;
-    font-weight: bold;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    width: 100px;
+    height: 100px;
     opacity: 0;
     transition: all 0.3s ease;
     pointer-events: none;
 }
 
-.mole-hole.active .mole-word {
+.mole-hole.active .mole {
     opacity: 1;
-    animation: popUp 0.5s ease-out;
+    animation: molePopUp 0.5s ease-out;
 }
 
-@keyframes popUp {
+.mole-body {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #8B7355, #A0522D);
+    border-radius: 50%;
+    top: 10px;
+    left: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.mole-face {
+    position: absolute;
+    width: 60px;
+    height: 50px;
+    top: 15px;
+    left: 10px;
+}
+
+.mole-eyes {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.mole-eye {
+    width: 12px;
+    height: 12px;
+    background: #000;
+    border-radius: 50%;
+    position: relative;
+}
+
+.mole-eye::after {
+    content: '';
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: white;
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+}
+
+.mole-nose {
+    width: 8px;
+    height: 6px;
+    background: #FF6B6B;
+    border-radius: 50%;
+    margin: 0 auto;
+}
+
+.mole-mouth {
+    width: 20px;
+    height: 8px;
+    border: 2px solid #000;
+    border-top: none;
+    border-radius: 0 0 20px 20px;
+    margin: 8px auto 0;
+}
+
+.mole-arms {
+    position: absolute;
+    width: 100%;
+    height: 40px;
+    top: 50px;
+    left: 0;
+}
+
+.mole-arm {
+    position: absolute;
+    width: 25px;
+    height: 8px;
+    background: linear-gradient(135deg, #8B7355, #A0522D);
+    border-radius: 4px;
+    top: 15px;
+}
+
+.mole-arm.left {
+    left: 5px;
+    transform: rotate(-30deg);
+}
+
+.mole-arm.right {
+    right: 5px;
+    transform: rotate(30deg);
+}
+
+/* Word card design */
+.word-card {
+    position: absolute;
+    background: linear-gradient(135deg, #fff, #f8f9fa);
+    border: 3px solid #4ecdc4;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 1rem;
+    font-weight: bold;
+    color: #2c3e50;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    transition: all 0.3s ease;
+    pointer-events: none;
+    min-width: 60px;
+    text-align: center;
+    z-index: 10;
+}
+
+.mole-hole.active .word-card {
+    opacity: 1;
+    animation: cardPopUp 0.5s ease-out;
+}
+
+.word-card.incorrect {
+    border-color: #ff6b6b;
+    background: linear-gradient(135deg, #fff5f5, #ffe6e6);
+}
+
+.word-card.incorrect::after {
+    content: '✗';
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: #ff6b6b;
+    color: white;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    animation: xMark 0.3s ease-in;
+}
+
+@keyframes molePopUp {
     0% {
-        transform: translate(-50%, -50%) scale(0);
+        transform: translate(-50%, -50%) scale(0) translateY(20px);
     }
     50% {
-        transform: translate(-50%, -50%) scale(1.2);
+        transform: translate(-50%, -50%) scale(1.1) translateY(-5px);
     }
     100% {
-        transform: translate(-50%, -50%) scale(1);
+        transform: translate(-50%, -50%) scale(1) translateY(0);
+    }
+}
+
+@keyframes cardPopUp {
+    0% {
+        transform: scale(0) rotate(-10deg);
+    }
+    50% {
+        transform: scale(1.1) rotate(5deg);
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+@keyframes xMark {
+    0% {
+        transform: scale(0) rotate(-180deg);
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
     }
 }
 
@@ -141,9 +306,9 @@ header h1 {
 }
 
 @keyframes incorrectHit {
-    0%, 100% { transform: scale(1); }
-    25% { transform: scale(1.1) rotate(-5deg); }
-    75% { transform: scale(1.1) rotate(5deg); }
+    0%, 100% { transform: scale(1) translateX(0); }
+    25% { transform: scale(1.05) translateX(-5px); }
+    75% { transform: scale(1.05) translateX(5px); }
 }
 
 .controls {
@@ -253,11 +418,16 @@ header h1 {
     }
     
     .mole-hole {
-        width: 100px;
-        height: 100px;
+        width: 120px;
+        height: 140px;
     }
     
-    .mole-word {
+    .mole {
+        width: 80px;
+        height: 80px;
+    }
+    
+    .word-card {
         font-size: 0.9rem;
         padding: 6px 10px;
     }
@@ -270,11 +440,16 @@ header h1 {
     }
     
     .mole-hole {
-        width: 80px;
-        height: 80px;
+        width: 100px;
+        height: 120px;
     }
     
-    .mole-word {
+    .mole {
+        width: 70px;
+        height: 70px;
+    }
+    
+    .word-card {
         font-size: 0.8rem;
         padding: 4px 8px;
     }

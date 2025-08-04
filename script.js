@@ -7,6 +7,9 @@ class PhonicsGame {
         this.wordInterval = null;
         this.currentWord = null;
         this.activeHole = null;
+        this.confettiCanvas = null;
+        this.confettiCtx = null;
+        this.confettiParticles = [];
         
         // Words that start with /s/ sound (correct answers)
         this.correctWords = [
@@ -23,6 +26,21 @@ class PhonicsGame {
         ];
         
         this.initializeGame();
+        this.initializeConfetti();
+    }
+    
+    initializeConfetti() {
+        this.confettiCanvas = document.getElementById('confettiCanvas');
+        this.confettiCtx = this.confettiCanvas.getContext('2d');
+        
+        // Set canvas size
+        const resizeCanvas = () => {
+            this.confettiCanvas.width = window.innerWidth;
+            this.confettiCanvas.height = window.innerHeight;
+        };
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
     }
     
     initializeGame() {
@@ -40,10 +58,69 @@ class PhonicsGame {
             hole.className = 'mole-hole';
             hole.dataset.index = i;
             
-            const word = document.createElement('div');
-            word.className = 'mole-word';
-            hole.appendChild(word);
+            // Create cartoon mole
+            const mole = document.createElement('div');
+            mole.className = 'mole';
             
+            // Mole body
+            const moleBody = document.createElement('div');
+            moleBody.className = 'mole-body';
+            
+            // Mole face
+            const moleFace = document.createElement('div');
+            moleFace.className = 'mole-face';
+            
+            // Mole eyes
+            const moleEyes = document.createElement('div');
+            moleEyes.className = 'mole-eyes';
+            
+            const leftEye = document.createElement('div');
+            leftEye.className = 'mole-eye';
+            
+            const rightEye = document.createElement('div');
+            rightEye.className = 'mole-eye';
+            
+            moleEyes.appendChild(leftEye);
+            moleEyes.appendChild(rightEye);
+            
+            // Mole nose
+            const moleNose = document.createElement('div');
+            moleNose.className = 'mole-nose';
+            
+            // Mole mouth
+            const moleMouth = document.createElement('div');
+            moleMouth.className = 'mole-mouth';
+            
+            moleFace.appendChild(moleEyes);
+            moleFace.appendChild(moleNose);
+            moleFace.appendChild(moleMouth);
+            
+            // Mole arms
+            const moleArms = document.createElement('div');
+            moleArms.className = 'mole-arms';
+            
+            const leftArm = document.createElement('div');
+            leftArm.className = 'mole-arm left';
+            
+            const rightArm = document.createElement('div');
+            rightArm.className = 'mole-arm right';
+            
+            moleArms.appendChild(leftArm);
+            moleArms.appendChild(rightArm);
+            
+            mole.appendChild(moleBody);
+            mole.appendChild(moleFace);
+            mole.appendChild(moleArms);
+            
+            // Create word card
+            const wordCard = document.createElement('div');
+            wordCard.className = 'word-card';
+            wordCard.style.top = '10px';
+            wordCard.style.left = '50%';
+            wordCard.style.transform = 'translateX(-50%)';
+            
+            hole.appendChild(mole);
+            hole.appendChild(wordCard);
             gameBoard.appendChild(hole);
         }
     }
@@ -96,7 +173,7 @@ class PhonicsGame {
             this.gameInterval = null;
         }
         if (this.wordInterval) {
-            clearInterval(this.wordInterval);
+            clearTimeout(this.wordInterval);
             this.wordInterval = null;
         }
         
@@ -108,7 +185,9 @@ class PhonicsGame {
         // Clear all holes
         document.querySelectorAll('.mole-hole').forEach(hole => {
             hole.classList.remove('active', 'correct', 'incorrect');
-            hole.querySelector('.mole-word').textContent = '';
+            const wordCard = hole.querySelector('.word-card');
+            wordCard.textContent = '';
+            wordCard.classList.remove('incorrect');
         });
         
         this.updateDisplay();
@@ -120,7 +199,9 @@ class PhonicsGame {
         // Clear previous word
         if (this.activeHole) {
             this.activeHole.classList.remove('active');
-            this.activeHole.querySelector('.mole-word').textContent = '';
+            const wordCard = this.activeHole.querySelector('.word-card');
+            wordCard.textContent = '';
+            wordCard.classList.remove('incorrect');
         }
         
         // Select random hole
@@ -135,13 +216,16 @@ class PhonicsGame {
         
         // Show word
         this.activeHole.classList.add('active');
-        this.activeHole.querySelector('.mole-word').textContent = this.currentWord;
+        const wordCard = this.activeHole.querySelector('.word-card');
+        wordCard.textContent = this.currentWord;
         
         // Hide word after 1.5 seconds
         this.wordInterval = setTimeout(() => {
             if (this.activeHole) {
                 this.activeHole.classList.remove('active');
-                this.activeHole.querySelector('.mole-word').textContent = '';
+                const wordCard = this.activeHole.querySelector('.word-card');
+                wordCard.textContent = '';
+                wordCard.classList.remove('incorrect');
                 this.activeHole = null;
             }
             
@@ -166,6 +250,7 @@ class PhonicsGame {
             if (isCorrect) {
                 this.score += 10;
                 this.playCorrectSound();
+                this.createConfetti();
                 clickedHole.classList.add('correct');
                 
                 // Remove correct class after animation
@@ -175,10 +260,13 @@ class PhonicsGame {
             } else {
                 this.playIncorrectSound();
                 clickedHole.classList.add('incorrect');
+                const wordCard = clickedHole.querySelector('.word-card');
+                wordCard.classList.add('incorrect');
                 
                 // Remove incorrect class after animation
                 setTimeout(() => {
                     clickedHole.classList.remove('incorrect');
+                    wordCard.classList.remove('incorrect');
                 }, 500);
             }
             
@@ -190,7 +278,9 @@ class PhonicsGame {
             }
             
             this.activeHole.classList.remove('active');
-            this.activeHole.querySelector('.mole-word').textContent = '';
+            const wordCard = this.activeHole.querySelector('.word-card');
+            wordCard.textContent = '';
+            wordCard.classList.remove('incorrect');
             this.activeHole = null;
             
             // Show next word after a short delay
@@ -202,31 +292,95 @@ class PhonicsGame {
         }
     }
     
+    createConfetti() {
+        const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffeaa7', '#dda0dd', '#98d8c8'];
+        const particleCount = 100;
+        
+        for (let i = 0; i < particleCount; i++) {
+            this.confettiParticles.push({
+                x: Math.random() * this.confettiCanvas.width,
+                y: -10,
+                vx: (Math.random() - 0.5) * 8,
+                vy: Math.random() * 3 + 2,
+                size: Math.random() * 8 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rotation: Math.random() * 360,
+                rotationSpeed: (Math.random() - 0.5) * 10
+            });
+        }
+        
+        this.animateConfetti();
+    }
+    
+    animateConfetti() {
+        this.confettiCtx.clearRect(0, 0, this.confettiCanvas.width, this.confettiCanvas.height);
+        
+        for (let i = this.confettiParticles.length - 1; i >= 0; i--) {
+            const particle = this.confettiParticles[i];
+            
+            // Update position
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+            particle.rotation += particle.rotationSpeed;
+            
+            // Add gravity
+            particle.vy += 0.1;
+            
+            // Draw particle
+            this.confettiCtx.save();
+            this.confettiCtx.translate(particle.x, particle.y);
+            this.confettiCtx.rotate(particle.rotation * Math.PI / 180);
+            
+            this.confettiCtx.fillStyle = particle.color;
+            this.confettiCtx.fillRect(-particle.size/2, -particle.size/2, particle.size, particle.size);
+            
+            this.confettiCtx.restore();
+            
+            // Remove particles that are off screen
+            if (particle.y > this.confettiCanvas.height + 20) {
+                this.confettiParticles.splice(i, 1);
+            }
+        }
+        
+        // Continue animation if there are particles
+        if (this.confettiParticles.length > 0) {
+            requestAnimationFrame(() => this.animateConfetti());
+        }
+    }
+    
     playCorrectSound() {
-        // Create a simple "pop" sound using Web Audio API
+        // Create a celebratory fanfare sound using Web Audio API
         try {
             const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            const oscillator = audioContext.createOscillator();
-            const gainNode = audioContext.createGain();
             
-            oscillator.connect(gainNode);
-            gainNode.connect(audioContext.destination);
+            // Create multiple oscillators for a fanfare effect
+            const frequencies = [523, 659, 784, 1047]; // C, E, G, C (high)
+            const gains = [0.2, 0.15, 0.15, 0.25];
             
-            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
-            oscillator.frequency.exponentialRampToValueAtTime(1200, audioContext.currentTime + 0.1);
-            
-            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
-            
-            oscillator.start(audioContext.currentTime);
-            oscillator.stop(audioContext.currentTime + 0.1);
+            frequencies.forEach((freq, index) => {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(gains[index], audioContext.currentTime + 0.1);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime + index * 0.1);
+                oscillator.stop(audioContext.currentTime + 0.5 + index * 0.1);
+            });
         } catch (error) {
             console.log('Audio not supported');
         }
     }
     
     playIncorrectSound() {
-        // Create a simple "wrong" sound using Web Audio API
+        // Create a short "ding~" sound using Web Audio API
         try {
             const audioContext = new (window.AudioContext || window.webkitAudioContext)();
             const oscillator = audioContext.createOscillator();
@@ -235,14 +389,16 @@ class PhonicsGame {
             oscillator.connect(gainNode);
             gainNode.connect(audioContext.destination);
             
-            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
-            oscillator.frequency.exponentialRampToValueAtTime(150, audioContext.currentTime + 0.2);
+            oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(300, audioContext.currentTime + 0.3);
+            
+            oscillator.type = 'sine';
             
             gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
             
             oscillator.start(audioContext.currentTime);
-            oscillator.stop(audioContext.currentTime + 0.2);
+            oscillator.stop(audioContext.currentTime + 0.3);
         } catch (error) {
             console.log('Audio not supported');
         }
@@ -269,7 +425,9 @@ class PhonicsGame {
         // Clear active word
         if (this.activeHole) {
             this.activeHole.classList.remove('active');
-            this.activeHole.querySelector('.mole-word').textContent = '';
+            const wordCard = this.activeHole.querySelector('.word-card');
+            wordCard.textContent = '';
+            wordCard.classList.remove('incorrect');
             this.activeHole = null;
         }
         
